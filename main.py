@@ -1,6 +1,16 @@
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
 app = FastAPI()
+
+
+class TaskCreate(BaseModel):
+    title: str
+
+
+class TaskUpdate(BaseModel):
+    title: str | None = None
+    done: bool | None = None
 
 tasks = [
     {"id": 1, "title": "Wash clohtes", "done": False},
@@ -17,22 +27,20 @@ def read_health():
     return {"status": "ok"}
 
 @app.post("/tasks", status_code=201)
-def create_task(task: dict):
-    title = task.get("title")
-
-    if not title:
+def create_task(task: TaskCreate):
+    if not task.title:
         raise HTTPException(status_code=400, detail="Bad request; task title is missing")
-    
+
     newtask = {
-        "id" : len(tasks) + 1,
-        "title" : title,
-        "done" : False
+        "id": len(tasks) + 1,
+        "title": task.title,
+        "done": False,
     }
 
     tasks.append(newtask)
     return newtask
 
-@app.get("/tasks")
+@app.get("/tasks", status_code=200)
 def read_tasks():
     return tasks
 
@@ -41,5 +49,27 @@ def read_task(task_id: int):
     for task in tasks:
         if task["id"] == task_id:
             return task
-        else:
-            raise HTTPException(status_code=404, detail={"error": "Task 99 not found"})
+        
+    raise HTTPException(status_code=404, detail={"error": "Task not found"})
+
+@app.put("/tasks/{task_id}")
+def update_task(task_id: int, update: TaskUpdate):
+    for task in tasks:
+        if task["id"] == task_id:
+            if update.title is not None:
+                task["title"] = update.title
+            if update.done is not None:
+                task["done"] = update.done
+            return task
+
+    raise HTTPException(status_code=404, detail="Task not found")
+
+@app.delete("/tasks/{task_id}", status_code=204)
+def delete_task(task_id):
+    for task in tasks:
+        if task["id"] == task_id:
+            tasks.remove(task)
+
+
+
+    raise HTTPException(status_code=404, detail="Task not found")
