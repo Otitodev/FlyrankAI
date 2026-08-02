@@ -1,11 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 app = FastAPI()
 
 tasks = [
-    {"id": 1, "title": "Buy milk", "done": False},
-    {"id": 2, "title": "Write code", "done": True},
-    {"id": 3, "title": "Walk the dog", "done": False}
+    {"id": 1, "title": "Wash clohtes", "done": False},
+    {"id": 2, "title": "Debug old project code", "done": True},
+    {"id": 3, "title": "Call dad", "done": True}
 ]
 
 @app.get("/")
@@ -16,12 +16,21 @@ def read_root():
 def read_health():
     return {"status": "ok"}
 
-@app.post("/tasks")
+@app.post("/tasks", status_code=201)
 def create_task(task: dict):
-    task_id = len(tasks) + 1
-    task["id"] = task_id
-    tasks.append(task)
-    return task
+    title = task.get("title")
+
+    if not title:
+        raise HTTPException(status_code=400, detail="Bad request; task title is missing")
+    
+    newtask = {
+        "id" : len(tasks) + 1,
+        "title" : title,
+        "done" : False
+    }
+
+    tasks.append(newtask)
+    return newtask
 
 @app.get("/tasks")
 def read_tasks():
@@ -30,5 +39,7 @@ def read_tasks():
 @app.get("/tasks/{task_id}")
 def read_task(task_id: int):
     for task in tasks:
-        if task[id] == task_id:
+        if task["id"] == task_id:
             return task
+        else:
+            raise HTTPException(status_code=404, detail={"error": "Task 99 not found"})
